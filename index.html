@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Hybrydowych Nadpłat Kredytu</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .summary-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #34495e;
+            color: white;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .currency {
+            text-align: right;
+        }
+        .add-payment {
+            background: #27ae60;
+            margin-bottom: 20px;
+        }
+        .add-payment:hover {
+            background: #229954;
+        }
+        .export-btn {
+            background: #e67e22;
+        }
+        .export-btn:hover {
+            background: #d35400;
+        }
+        .current-payment {
+            background: #f39c12;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Kalkulator Hybrydowych Nadpłat Kredytu</h1>
+        
+        <div class="input-section">
+            <h2>Parametry kredytu</h2>
+            <div class="input-group">
+                <div>
+                    <label for="saldoKredytu">Aktualne saldo kredytu (zł):</label>
+                    <input type="number" id="saldoKredytu" value="300000" step="0.01">
+                </div>
+                <div>
+                    <label for="oprocentowanie">Oprocentowanie roczne (%):</label>
+                    <input type="number" id="oprocentowanie" value="7" step="0.01">
+                </div>
+                <div>
+                    <label for="pozostaleMiesiace">Pozostałe miesiące:</label>
+                    <input type="number" id="pozostaleMiesiace" value="240">
+                </div>
+                <div>
+                    <label for="aktualnaRata">Aktualna rata (zł):</label>
+                    <input type="number" id="aktualnaRata" value="2629.05" step="0.01">
+                </div>
+                <div>
+                    <label for="pierwotnaRata">Pierwotna rata (zł):</label>
+                    <input type="number" id="pierwotnaRata" value="2900" step="0.01">
+                </div>
+            </div>
+            <button onclick="obliczNowaRate()">Zaktualizuj parametry</button>
+            <button onclick="dodajNadplate()" class="add-payment">+ Dodaj nadpłatę</button>
+            <button onclick="exportToCSV()" class="export-btn">Eksportuj do CSV</button>
+        </div>
+
+        <div class="summary">
+            <div class="summary-card">
+                <h3>AKTUALNA RATA</h3>
+                <p class="value" id="displayAktualnaRata">2629,05 zł</p>
+            </div>
+            <div class="summary-card">
+                <h3>NADPŁATA W TYM MIESIĄCU</h3>
+                <p class="value" id="displayNadplata">270,95 zł</p>
+            </div>
+            <div class="summary-card">
+                <h3>SUMA NADPŁAT</h3>
+                <p class="value" id="displaySumaNadplat">0,00 zł</p>
+            </div>
+            <div class="summary-card">
+                <h3>OSZCZĘDNOŚCI ODSETKOWE</h3>
+                <p class="value" id="displayOszczednosci">0,00 zł</p>
+            </div>
+        </div>
+
+        <div>
+            <h2>Historia nadpłat</h2>
+            <table id="historiaNadplat">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Saldo przed</th>
+                        <th>Rata przed</th>
+                        <th>Nadpłata</th>
+                        <th>Nowa rata</th>
+                        <th>Nowe saldo</th>
+                        <th>Miesięcy oszczędzone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Dane kredytu
+        let kredytData = {
+            saldoKredytu: 300000,
+            oprocentowanie: 7,
+            pozostaleMiesiace: 240,
+            aktualnaRata: 2629.05,
+            pierwotnaRata: 2900,
+            historiaNadplat: [],
+            sumaNadplat: 0,
+            oszczednosciOdsetkowe: 0
+        };
+
+        // Funkcja do obliczania miesięcznej raty
+        function obliczRate(saldo, oprocentowanieRoczne, liczbaMiesiecy) {
+            const r = oprocentowanieRoczne / 100 / 12; // miesięczne oprocentowanie
+            if (r === 0) return saldo / liczbaMiesiecy;
+            return saldo * (r * Math.pow(1 + r, liczbaMiesiecy)) / (Math.pow(1 + r, liczbaMiesiecy) - 1);
+        }
+
+        // Funkcja do obliczania nowej raty po nadpłacie (z zachowaniem okresu spłaty)
+        function obliczNowaRataPoNadplacie(saldoPrzed, nadplata, oprocentowanie, pozostaleMiesiace) {
+            const noweSaldo = saldoPrzed - nadplata;
+            return obliczRate(noweSaldo, oprocentowanie, pozostaleMiesiace);
+        }
+        
+        // Funkcja do obliczania części odsetkowej i kapitałowej raty
+        function obliczSkladnikiRaty(saldo, rata, oprocentowanieRoczne) {
+            const miesiecneOprocentowanie = oprocentowanieRoczne / 100 / 12;
+            const czescOdsetkowa = saldo * miesiecneOprocentowanie;
+            const czescKapitalowa = rata - czescOdsetkowa;
+            return { odsetki: czescOdsetkowa, kapital: czescKapitalowa };
+        }
+
+        // Aktualizacja parametrów kredytu
+        function obliczNowaRate() {
+            kredytData.saldoKredytu = parseFloat(document.getElementById('saldoKredytu').value);
+            kredytData.oprocentowanie = parseFloat(document.getElementById('oprocentowanie').value);
+            kredytData.pozostaleMiesiace = parseInt(document.getElementById('pozostaleMiesiace').value);
+            kredytData.aktualnaRata = parseFloat(document.getElementById('aktualnaRata').value);
+            kredytData.pierwotnaRata = parseFloat(document.getElementById('pierwotnaRata').value);
+            
+            aktualizujWyswietlanie();
+        }
+
+        // Dodawanie nadpłaty
+        function dodajNadplate() {
+            const nadplata = kredytData.pierwotnaRata - kredytData.aktualnaRata;
+            
+            if (nadplata <= 0) {
+                alert('Brak nadpłaty do dodania - aktualna rata jest już równa lub wyższa od pierwotnej!');
+                return;
+            }
+
+            const saldoPrzed = kredytData.saldoKredytu;
+            const rataPrzed = kredytData.aktualnaRata;
+            
+            // Oblicz składniki aktualnej raty
+            const skladniki = obliczSkladnikiRaty(saldoPrzed, rataPrzed, kredytData.oprocentowanie);
+            
+            // Nowe saldo po nadpłacie
+            const noweSaldo = saldoPrzed - nadplata;
+            
+            // Oblicz nową ratę zachowując okres spłaty
+            // Zmniejszamy liczbę miesięcy o 1, bo jeden miesiąc już "płacimy" nadpłatą
+            const nowaRata = obliczRate(noweSaldo, kredytData.oprocentowanie, kredytData.pozostaleMiesiace - 1);
+            
+            // Oszacuj rzeczywiste oszczędności odsetkowe
+            // To jest kwota odsetek, które zaoszczędzimy nie płacąc ich od nadpłaconej kwoty
+            const miesiezneOprocentowanie = kredytData.oprocentowanie / 100 / 12;
+            const oszczednosciTenMiesiac = nadplata * miesiezneOprocentowanie * (kredytData.pozostaleMiesiace - 1) / 12;
+            
+            // Oblicz ile miesięcy faktycznie oszczędzamy
+            const poprzedniCzasDoSplaty = kredytData.pozostaleMiesiace;
+            let nowyCzasDoSplaty = kredytData.pozostaleMiesiace - 1;
+            
+            // Jeśli nowa rata jest znacznie mniejsza, to znaczy że skróciliśmy czas spłaty
+            if (rataPrzed - nowaRata > rataPrzed * 0.1) {
+                // Przelicz rzeczywisty czas spłaty
+                let tempSaldo = noweSaldo;
+                let miesiace = 0;
+                while (tempSaldo > 1 && miesiace < 600) { // zabezpieczenie przed nieskończoną pętlą
+                    const odsetki = tempSaldo * miesiezneOprocentowanie;
+                    const kapital = nowaRata - odsetki;
+                    if (kapital <= 0) break;
+                    tempSaldo -= kapital;
+                    miesiace++;
+                }
+                nowyCzasDoSplaty = miesiace;
+            }
+            
+            const miesiaceOszczedzone = poprzedniCzasDoSplaty - nowyCzasDoSplaty;
+            
+            // Dodaj do historii
+            const wpis = {
+                data: new Date().toLocaleDateString('pl-PL'),
+                saldoPrzed: saldoPrzed,
+                rataPrzed: rataPrzed,
+                nadplata: nadplata,
+                nowaRata: nowaRata,
+                noweSaldo: noweSaldo,
+                miesiaceOszczedzone: miesiaceOszczedzone,
+                oszczednosci: oszczednosciTenMiesiac,
+                czescOdsetkowaPoprzednia: skladniki.odsetki,
+                czescKapitalowaPoprzednia: skladniki.kapital
+            };
+            
+            kredytData.historiaNadplat.push(wpis);
+            
+            // Aktualizuj dane
+            kredytData.saldoKredytu = noweSaldo;
+            kredytData.aktualnaRata = nowaRata;
+            kredytData.pozostaleMiesiace = nowyCzasDoSplaty;
+            kredytData.sumaNadplat += nadplata;
+            kredytData.oszczednosciOdsetkowe += oszczednosciTenMiesiac;
+            
+            // Aktualizuj pola input
+            document.getElementById('saldoKredytu').value = noweSaldo.toFixed(2);
+            document.getElementById('aktualnaRata').value = nowaRata.toFixed(2);
+            document.getElementById('pozostaleMiesiace').value = nowyCzasDoSplaty;
+            
+            aktualizujWyswietlanie();
+            aktualizujTabele();
+        }
+
+        // Aktualizacja wyświetlania podsumowania
+        function aktualizujWyswietlanie() {
+            const nadplata = kredytData.pierwotnaRata - kredytData.aktualnaRata;
+            
+            document.getElementById('displayAktualnaRata').textContent = kredytData.aktualnaRata.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' zł';
+            document.getElementById('displayNadplata').textContent = Math.max(0, nadplata).toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' zł';
+            document.getElementById('displaySumaNadplat').textContent = kredytData.sumaNadplat.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' zł';
+            document.getElementById('displayOszczednosci').textContent = kredytData.oszczednosciOdsetkowe.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' zł';
+        }
+
+        // Aktualizacja tabeli
+        function aktualizujTabele() {
+            const tbody = document.querySelector('#historiaNadplat tbody');
+            tbody.innerHTML = '';
+            
+            kredytData.historiaNadplat.forEach((wpis, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${wpis.data}</td>
+                    <td class="currency">${wpis.saldoPrzed.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2})} zł</td>
+                    <td class="currency">${wpis.rataPrzed.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2})} zł</td>
+                    <td class="currency"><strong>${wpis.nadplata.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2})} zł</strong></td>
+                    <td class="currency">${wpis.nowaRata.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2})} zł</td>
+                    <td class="currency">${wpis.noweSaldo.toLocaleString('pl-PL', {minimumFractionDigits: 2, maximumFractionDigits: 2})} zł</td>
+                    <td class="currency">${wpis.miesiaceOszczedzone.toFixed(1)} mies.</td>
+                `;
+                
+                if (index === kredytData.historiaNadplat.length - 1) {
+                    row.classList.add('current-payment');
+                }
+            });
+        }
+
+        // Eksport do CSV
+        function exportToCSV() {
+            let csv = 'Data,Saldo przed,Rata przed,Nadplata,Nowa rata,Nowe saldo,Miesiace oszczedzone\n';
+            
+            kredytData.historiaNadplat.forEach(wpis => {
+                csv += `${wpis.data},${wpis.saldoPrzed.toFixed(2)},${wpis.rataPrzed.toFixed(2)},${wpis.nadplata.toFixed(2)},${wpis.nowaRata.toFixed(2)},${wpis.noweSaldo.toFixed(2)},${wpis.miesiaceOszczedzone.toFixed(1)}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'nadplaty_kredytu.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Inicjalizacja
+        window.onload = function() {
+            aktualizujWyswietlanie();
+        };
+    </script>
+</body>
+</html>
